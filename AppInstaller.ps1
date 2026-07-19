@@ -63,6 +63,18 @@ $form.StartPosition = 'CenterScreen'
 $form.MinimumSize = New-Object System.Drawing.Size(480, 500)
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
 
+# App icon (title bar + taskbar). When compiled to .exe, pull the icon the exe
+# already carries; when run as a .ps1, load appicon.ico from the script folder.
+try {
+    $exePath = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+    if ($exePath -match '\.exe$' -and $exePath -notmatch 'powershell|pwsh') {
+        $form.Icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exePath)
+    }
+    elseif ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'appicon.ico'))) {
+        $form.Icon = New-Object System.Drawing.Icon((Join-Path $PSScriptRoot 'appicon.ico'))
+    }
+} catch { }
+
 # Title
 $lblTitle = New-Object System.Windows.Forms.Label
 $lblTitle.Text = 'Select apps to install'
