@@ -1,0 +1,17 @@
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editor / OS cruft
+.vscode/
+.idea/
+*.swp
+*~
+
+# Build output (if compiled to exe later)
+*.exe
+!AppInstaller.bat
+
+# Logs
+*.log
