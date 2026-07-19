@@ -4,6 +4,8 @@ A simple, transparent bulk app installer for Windows, powered by [winget](https:
 
 Includes a **GUI app** and a set of **editable scripts** (Windows + Linux).
 
+![App Installer GUI](docs/screenshot.png)
+
 ## Features
 
 - 🖥️ **Desktop GUI** — checkbox list grouped by category, search filter, live install log, progress bar
@@ -11,7 +13,11 @@ Includes a **GUI app** and a set of **editable scripts** (Windows + Linux).
 - ✏️ **Fully editable** — add/remove apps by editing one list; no scraping, no bundled binaries
 - 🐧 **Linux script too** — auto-detects apt / dnf / pacman / zypper, with flatpak fallback
 
-## Quick start (GUI)
+## Quick start
+
+**Option A — single .exe (easiest):** grab `AppInstaller.exe` from the [latest release](../../releases/latest), double-click it, approve the admin prompt, and go. No PowerShell or scripts needed.
+
+**Option B — scripts:**
 
 1. Download `AppInstaller.ps1` and `AppInstaller.bat` (keep them in the same folder).
 2. Double-click **`AppInstaller.bat`** and approve the admin prompt.
