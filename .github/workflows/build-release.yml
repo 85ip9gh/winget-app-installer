@@ -1,0 +1,52 @@
+name: Build and Release
+
+# Runs when you push a version tag (e.g. v1.0.2), or manually from the Actions tab.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # allow the workflow to create releases
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ps2exe
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module ps2exe -Scope CurrentUser -Force
+
+      - name: Compile AppInstaller.exe
+        shell: pwsh
+        run: |
+          $ref = "${{ github.ref_name }}"
+          if ($ref -match '^v?\d+(\.\d+)+$') { $version = $ref.TrimStart('v') } else { $version = '0.0.0' }
+          Write-Host "Building version $version"
+          Import-Module ps2exe
+          Invoke-ps2exe -InputFile AppInstaller.ps1 -OutputFile AppInstaller.exe `
+            -noConsole -STA -requireAdmin -iconFile appicon.ico `
+            -title "App Installer" -description "winget-powered bulk app installer" `
+            -company "Pesanth" -product "winget-app-installer" -version $version
+          if (-not (Test-Path AppInstaller.exe)) { throw "Compile failed: AppInstaller.exe not produced" }
+
+      # Always keep the build as a downloadable artifact (handy for manual runs)
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppInstaller-exe
+          path: AppInstaller.exe
+
+      # Only tag pushes publish a GitHub Release
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AppInstaller.exe
+          generate_release_notes: true
