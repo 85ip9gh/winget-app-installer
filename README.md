@@ -55,6 +55,17 @@ Edit the app list at the top of each script before running.
 
 Every install is just a `winget install --id <AppId> --silent` call (or the native package manager on Linux). Nothing is downloaded from unofficial sources, and the whole thing is readable plain-text — you can see exactly what it does before running it.
 
+## Releasing (maintainers)
+
+The `.exe` is built automatically by GitHub Actions ([`.github/workflows/build-release.yml`](.github/workflows/build-release.yml)). To cut a new release, just push a version tag:
+
+```bash
+git tag v1.0.2
+git push origin v1.0.2
+```
+
+GitHub then compiles `AppInstaller.exe` (via `ps2exe`, with the app icon) on a Windows runner and publishes a release with the binary attached — no manual build or upload needed. You can also trigger a build manually from the **Actions** tab (that run uploads the `.exe` as an artifact but does not publish a release).
+
 ## License
 
 [MIT](LICENSE)
