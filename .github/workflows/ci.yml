@@ -51,9 +51,10 @@ jobs:
           Set-PSRepository PSGallery -InstallationPolicy Trusted
           Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
 
-      # Errors fail the build. Warnings are printed for review but do not block,
-      # so the gate can be tightened once the existing ones are triaged rather
-      # than starting with a permanently red pipeline.
+      # Both errors and warnings block. The three warnings this job originally
+      # reported (empty catch block, unapproved verb, unused variable) are fixed,
+      # so the baseline is clean and nothing needs grandfathering in. Leaving
+      # warnings non-blocking from here would only let that baseline rot.
       - name: Analyze
         shell: pwsh
         run: |
@@ -70,10 +71,10 @@ jobs:
             Write-Host "::error file=$($e.ScriptName),line=$($e.Line)::$($e.RuleName): $($e.Message)"
           }
           foreach ($w in $warnings) {
-            Write-Host "::warning file=$($w.ScriptName),line=$($w.Line)::$($w.RuleName): $($w.Message)"
+            Write-Host "::error file=$($w.ScriptName),line=$($w.Line)::$($w.RuleName): $($w.Message)"
           }
 
-          if ($errors.Count -gt 0) { exit 1 }
+          if ($errors.Count -gt 0 -or $warnings.Count -gt 0) { exit 1 }
 
   secrets:
     name: Secret scan
