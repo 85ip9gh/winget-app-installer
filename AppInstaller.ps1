@@ -117,7 +117,7 @@ $form.Controls.Add($clb)
 $sorted = $Catalog | Sort-Object Cat, Name
 # $script:visibleApps runs parallel to $clb.Items so a checked row maps back to its app
 $script:visibleApps = @()
-function Update-AppList([string]$filter) {
+function Show-AppList([string]$filter) {
     $clb.BeginUpdate()
     # remember which IDs are currently checked
     $checkedIds = @()
@@ -135,9 +135,9 @@ function Update-AppList([string]$filter) {
     }
     $clb.EndUpdate()
 }
-Update-AppList ''
+Show-AppList ''
 
-$txtSearch.Add_TextChanged({ Update-AppList $txtSearch.Text })
+$txtSearch.Add_TextChanged({ Show-AppList $txtSearch.Text })
 
 # Select all / clear buttons
 $btnAll = New-Object System.Windows.Forms.Button
