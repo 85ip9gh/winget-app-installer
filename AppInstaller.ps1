@@ -126,8 +126,13 @@ function Show-AppList([string]$filter) {
     $script:visibleApps = @()
     foreach ($app in $sorted) {
         $display = "[$($app.Cat)]  $($app.Name)"
+        # Matched as literal text, not as a wildcard pattern. Every row reads
+        # "[Category]  Name", so typing "[" to filter by category is the obvious
+        # thing to try, and -like threw a WildcardPatternException on the
+        # unclosed bracket. IndexOf keeps -like's case-insensitive behaviour.
         if ([string]::IsNullOrWhiteSpace($filter) -or
-            $display -like "*$filter*" -or $app.Id -like "*$filter*") {
+            $display.IndexOf($filter, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 -or
+            $app.Id.IndexOf($filter, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
             $idx = $clb.Items.Add($display)
             $script:visibleApps += $app
             if ($checkedIds -contains $app.Id) { $clb.SetItemChecked($idx, $true) }
