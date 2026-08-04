@@ -73,7 +73,12 @@ try {
     elseif ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'appicon.ico'))) {
         $form.Icon = New-Object System.Drawing.Icon((Join-Path $PSScriptRoot 'appicon.ico'))
     }
-} catch { }
+} catch {
+    # A missing or unreadable icon is cosmetic and must never stop the
+    # installer from opening, so this is swallowed deliberately rather than
+    # by accident. Recorded at verbose level so it is still discoverable.
+    Write-Verbose ("Could not load window icon: {0}" -f $_.Exception.Message)
+}
 
 # Title
 $lblTitle = New-Object System.Windows.Forms.Label
@@ -112,7 +117,7 @@ $form.Controls.Add($clb)
 $sorted = $Catalog | Sort-Object Cat, Name
 # $script:visibleApps runs parallel to $clb.Items so a checked row maps back to its app
 $script:visibleApps = @()
-function Refresh-List([string]$filter) {
+function Show-AppList([string]$filter) {
     $clb.BeginUpdate()
     # remember which IDs are currently checked
     $checkedIds = @()
@@ -130,9 +135,9 @@ function Refresh-List([string]$filter) {
     }
     $clb.EndUpdate()
 }
-Refresh-List ''
+Show-AppList ''
 
-$txtSearch.Add_TextChanged({ Refresh-List $txtSearch.Text })
+$txtSearch.Add_TextChanged({ Show-AppList $txtSearch.Text })
 
 # Select all / clear buttons
 $btnAll = New-Object System.Windows.Forms.Button
@@ -219,6 +224,10 @@ $btnInstall.Add_Click({
             $ok++
         } else {
             Write-Log ("   FAILED (exit {0})" -f $LASTEXITCODE)
+            # winget's own message explains the failure; the exit code on its
+            # own rarely does. This output was captured and then discarded.
+            $detail = ($out -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 3) -join ' | '
+            if ($detail) { Write-Log ("   {0}" -f $detail) }
             $fail++
         }
         $progress.Value++

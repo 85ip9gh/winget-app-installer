@@ -1,0 +1,94 @@
+name: CI
+
+# The release workflow only runs on version tags, so until now nothing checked
+# a pull request. A syntax error in AppInstaller.ps1 would have surfaced as a
+# failed release build rather than a failed review.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    name: Scripts parse
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Parses with the PowerShell AST rather than executing anything. An
+      # installer script must never be run to be checked.
+      - name: Parse every PowerShell file
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $_.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) {
+              $failed = $true
+              Write-Host "::error file=$($_.Name)::$($errors.Count) parse error(s)"
+              $errors | ForEach-Object { Write-Host "  $($_.Extent.StartLineNumber): $($_.Message)" }
+            } else {
+              Write-Host "ok: $($_.Name)"
+            }
+          }
+          if ($failed) { exit 1 }
+
+  analyze:
+    name: PSScriptAnalyzer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+
+      # Both errors and warnings block. The three warnings this job originally
+      # reported (empty catch block, unapproved verb, unused variable) are fixed,
+      # so the baseline is clean and nothing needs grandfathering in. Leaving
+      # warnings non-blocking from here would only let that baseline rot.
+      - name: Analyze
+        shell: pwsh
+        run: |
+          $results = Invoke-ScriptAnalyzer -Path . -Recurse -Settings PSGallery
+          if (-not $results) { Write-Host "No findings."; exit 0 }
+
+          $results | Format-Table -AutoSize Severity, RuleName, ScriptName, Line, Message | Out-String -Width 200 | Write-Host
+
+          $errors = @($results | Where-Object Severity -eq 'Error')
+          $warnings = @($results | Where-Object Severity -eq 'Warning')
+          Write-Host "Errors: $($errors.Count)  Warnings: $($warnings.Count)"
+
+          foreach ($e in $errors) {
+            Write-Host "::error file=$($e.ScriptName),line=$($e.Line)::$($e.RuleName): $($e.Message)"
+          }
+          foreach ($w in $warnings) {
+            Write-Host "::error file=$($w.ScriptName),line=$($w.Line)::$($w.RuleName): $($w.Message)"
+          }
+
+          if ($errors.Count -gt 0 -or $warnings.Count -gt 0) { exit 1 }
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # This repository ships an executable that users download and run as
+      # administrator, so a leaked credential here would be unusually damaging.
+      - name: Scan for committed secrets
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          severity: MEDIUM,HIGH,CRITICAL
+          exit-code: "1"
